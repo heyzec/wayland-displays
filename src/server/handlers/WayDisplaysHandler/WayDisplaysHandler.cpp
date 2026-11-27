@@ -46,21 +46,40 @@ static vector<string> order_display_names(const vector<string> display_names,
 }
 
 /**
-  Select the best mode.
-  Currently based on a naive scoring method that maximises size_x, size_y and rate
+  Select the best mode meeting constraints based on a naive scoring method that maximises size_x,
+  size_y and rate. If no modes match, construct a best-effort mode.
  */
-static ModeInfo set_mode_for_displays(vector<ModeInfo> modes) {
-  ModeInfo best;
+static ModeInfo resolve_mode(vector<ModeInfo> modes, std::optional<int> size_x,
+                             std::optional<int> size_y, std::optional<int> rate) {
+  std::optional<ModeInfo> best;
   int best_score = 0;
   for (auto mode : modes) {
+    if (size_x.has_value() && size_x.value() != mode.size_x) {
+      continue;
+    }
+    if (size_y.has_value() && size_y.value() != mode.size_y) {
+      continue;
+    }
+    if (rate.has_value() && rate.value() != mode.rate) {
+      continue;
+    }
     int score = mode.size_x * mode.size_y + mode.rate / 1000;
     if (score > best_score) {
       best = mode;
       best_score = score;
     }
   }
+  if (best.has_value()) {
+    return best.value();
+  }
 
-  return best;
+  log_warn("No mode matched constraints, applying as custom mode");
+  ModeInfo fallback = resolve_mode(modes, std::nullopt, std::nullopt, std::nullopt);
+  ModeInfo custom;
+  custom.size_x = size_x.value_or(fallback.size_x);
+  custom.size_y = size_y.value_or(fallback.size_y);
+  custom.rate = rate.value_or(fallback.rate);
+  return custom;
 }
 
 /**
@@ -71,16 +90,10 @@ static vector<DisplaySettable> set_mode_for_displays(vector<DisplayInfo> heads,
   for (int i = 0; i < settings.size(); i++) {
     const DisplayInfo head = heads[i];
     DisplaySettable &setting = settings[i];
-
-    // // Don't override user-defined attributes
-    // if (setting.size_x.has_value() || setting.size_y.has_value() || setting.rate.has_value()) {
-    //   continue;
-    // }
-
-    ModeInfo best_mode = set_mode_for_displays(head.modes);
-    setting.size_x = best_mode.size_x;
-    setting.size_y = best_mode.size_y;
-    setting.rate = best_mode.rate;
+    ModeInfo mode = resolve_mode(head.modes, setting.size_x, setting.size_y, setting.rate);
+    setting.size_x = mode.size_x;
+    setting.size_y = mode.size_y;
+    setting.rate = mode.rate;
   }
   return settings;
 }

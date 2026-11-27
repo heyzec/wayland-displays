@@ -99,7 +99,7 @@ template <> struct convert<DisplayConfig> {
     // Properties of the current mode
     node["WIDTH"] = rhs.size_x;
     node["HEIGHT"] = rhs.size_y;
-    node["HZ"] = rhs.rate;
+    node["RATE"] = rhs.rate;
 
     return node;
   }
@@ -115,7 +115,7 @@ template <> struct convert<DisplayConfig> {
     // Properties of the current mode
     rhs.size_x = node["WIDTH"].as<int>();
     rhs.size_y = node["HEIGHT"].as<int>();
-    rhs.rate = node["HZ"].as<int>();
+    rhs.rate = node["RATE"].as<int>();
 
     return true;
   }
@@ -167,8 +167,8 @@ template <> struct convert<DisplaySettable> {
     if (node["HEIGHT"]) {
       rhs.size_y = node["HEIGHT"].as<int>();
     }
-    if (node["HZ"]) {
-      rhs.rate = node["HZ"].as<int>();
+    if (node["RATE"]) {
+      rhs.rate = static_cast<int>(node["RATE"].as<float>() * 1000); // Hz to mHz
     }
 
     return true;

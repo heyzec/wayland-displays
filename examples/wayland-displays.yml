@@ -15,13 +15,11 @@ PROFILES:
       ENABLED: false
       SCALE: 1.5
       TRANSFORM: 0 # 0 to 7 (inclusive)
-
-      #  These attributes may be bugged:
-      #  POSITION_X: 100
-      #  POSITION_Y: 1200
-      #  WIDTH: 1920
-      #  HEIGHT: 1080
-      #  RATE: 60
+      # POSITION_X: 100
+      # POSITION_Y: 1200
+      # WIDTH: 1920
+      # HEIGHT: 1080
+      # RATE: 60
 
     ARRANGE: ROW
     ALIGN: BOTTOM
