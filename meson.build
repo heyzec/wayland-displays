@@ -1,4 +1,4 @@
-project('wayland-displays', ['cpp', 'c'])
+project('wayland-displays', ['cpp', 'c'], version: '0.1.0')
 
 # External dependencies
 gtkdep = dependency('gtk+-3.0')
@@ -27,11 +27,18 @@ src_includes = include_directories('src')
 lib_includes = include_directories('lib')
 subdir('src')
 
+version_h = custom_target('version_h',
+  output: 'version.h',
+  command: ['sh', meson.project_source_root() / 'scripts' / 'gen_version_h.sh', meson.project_version(), '@OUTPUT@'],
+  build_always_stale: true,
+)
+
 # Executable
 executable('wayland-displays',
   sources: [
     src_files,
     resources_c,
+    version_h,
   ],
   # TODO: Try to get rid of lib_includes (argparse_dep and togglegroup_dep should have been sufficient)
   include_directories: [src_includes, lib_includes],

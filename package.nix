@@ -1,6 +1,7 @@
 {
   lib,
   pkgs,
+  gitCommit ? "unknown",
 }:
 pkgs.stdenv.mkDerivation (finalAttrs: {
   name = "wayland-displays";
@@ -13,7 +14,10 @@ pkgs.stdenv.mkDerivation (finalAttrs: {
     "^protocols.*"
     "^resources.*"
     "^tests/unit.*"
+    "^scripts.*"
   ];
+
+  env.GIT_COMMIT = gitCommit;
 
   nativeBuildInputs = with pkgs; [
     meson

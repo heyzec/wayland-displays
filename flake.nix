@@ -5,7 +5,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
   };
-  outputs = inputs @ {flake-parts, ...}:
+  outputs = inputs @ {flake-parts, self, ...}:
     flake-parts.lib.mkFlake {inherit inputs;} {
       systems = [
         "x86_64-linux"
@@ -15,7 +15,8 @@
         pkgs,
         ...
       }: let
-        wayland-displays = pkgs.callPackage ./package.nix {};
+        gitCommit = self.sourceInfo.shortRev or "dirty";
+        wayland-displays = pkgs.callPackage ./package.nix { inherit gitCommit; };
         wayland-displays-debug = wayland-displays.overrideAttrs {
           # See https://nixos.wiki/wiki/Debug_Symbols
           dontStrip = true;

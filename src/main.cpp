@@ -1,4 +1,5 @@
 #include "argparse/argparse.h"
+#include "version.h"
 #include "common/logger.hpp"
 #include "ctl/ctl.cpp"
 #include "gui/gui.cpp"
@@ -9,13 +10,17 @@ int main(int argc, char *argv[]) {
   init_logger();
   ArgumentParser parser;
 
+  parser.add_argument("-v", "--version")->action(STORE_TRUE)->help("print version and exit");
   parser.add_argument("-s", "--server")->action(STORE_TRUE)->help("start the daemon");
   parser.add_argument("-g", "--gui")->action(STORE_TRUE)->help("start the GUI app");
   parser.add_argument("-x", "--switch")->help("activate a profile by name");
 
   Namespace args = parser.parse_args(argc, argv);
 
-  if (args.get<bool>("server").value_or(false)) {
+  if (args.get<bool>("version").value_or(false)) {
+    printf("%s (built from %s)\n", VERSION, GIT_COMMIT);
+    exit(0);
+  } else if (args.get<bool>("server").value_or(false)) {
     run_server();
     exit(1);
   } else if (args.get<bool>("gui").value_or(false)) {
