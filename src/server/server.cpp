@@ -9,6 +9,7 @@
 #include <optional>
 #include <yaml-cpp/yaml.h>
 
+#include <cctype>
 #include <csignal>
 #include <cstdio>
 #include <filesystem>
@@ -244,25 +245,43 @@ void complete_socket(int client_sock) {
 // Meat of the code
 // ============================================================
 
-static void signal_all(const string &name, int sig) {
-  for (auto &entry : std::filesystem::directory_iterator("/proc")) {
-    if (entry.is_symlink()) {
-      continue; // skip /proc/self/comm
+/* Filename of the binary a process is running, from /proc/<pid>/exe. Empty if unreadable. */
+static string exe_filename(const std::filesystem::path &proc_dir) {
+  std::error_code ec;
+  string name = std::filesystem::read_symlink(proc_dir / "exe", ec).filename();
+  if (ec) {
+    return ""; // e.g. EACCES for other users' processes, ENOENT for kernel threads
+  }
+  // Binary replaced on disk while the process runs (e.g. rebuilt ./build/)
+  const string deleted = " (deleted)";
+  if (name.size() > deleted.size() &&
+      name.compare(name.size() - deleted.size(), deleted.size(), deleted) == 0) {
+    name.erase(name.size() - deleted.size());
+  }
+  return name;
+}
+
+/* Signal every other process running binary with same filename as ours. */
+static void signal_all(int sig) {
+  const string self_name = exe_filename("/proc/self");
+  if (self_name.empty()) {
+    log_warn("signal_all: cannot resolve /proc/self/exe");
+    return;
+  }
+  const pid_t self_pid = getpid();
+
+  std::error_code ec;
+  for (auto &entry : std::filesystem::directory_iterator("/proc", ec)) {
+    const string dir = entry.path().filename();
+    if (dir.empty() || !std::isdigit(static_cast<unsigned char>(dir[0]))) {
+      continue; // only PID directories
     }
-    string comm_path = entry.path() / "comm";
-    FILE *f = fopen(comm_path.c_str(), "r");
-    if (!f) {
+    if (exe_filename(entry.path()) != self_name) {
       continue;
     }
-    char comm[16] = {};
-    fgets(comm, sizeof(comm), f);
-    fclose(f);
-    comm[strcspn(comm, "\n")] = 0;
-    if (string(comm) == name.substr(0, 15)) { // kernel caps /proc/<pid>/comm to 15 chars
-      pid_t pid = std::stoi(entry.path().filename());
-      if (pid != getpid()) {
-        kill(pid, sig);
-      }
+    pid_t pid = std::stoi(dir);
+    if (pid != self_pid) {
+      kill(pid, sig);
     }
   }
 }
@@ -281,7 +300,7 @@ static void refresh_displays(std::vector<DisplayInfo> displays_) {
   }
 
   // TODO: Only signal after our changes are complete
-  signal_all("wayland-displays", SIGUSR1);
+  signal_all(SIGUSR1);
 }
 
 void server_loop() {
